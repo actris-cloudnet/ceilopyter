@@ -17,6 +17,7 @@ class Ceilo:
         wavelength: Wavelength (nm)
         zenith_angle: Zenith angle (deg)
         serial_number: Instrument serial number
+        depol: Linear depolarization ratio (CL61 only, else None)
     """
 
     def __init__(
@@ -36,3 +37,4 @@ class Ceilo:
         self.wavelength = raw.wavelength
         self.zenith_angle = raw.zenith_angle
         self.serial_number = raw.serial_number
+        self.depol = raw.depol

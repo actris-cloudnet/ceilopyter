@@ -23,8 +23,8 @@ license = "MIT"
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
-test = ["mypy", "pytest"]
 dev = ["pre-commit", "release-version", "scipy-stubs"]
+test = ["mypy", "pytest"]
 
 [project.scripts]
 ceilopyter = "ceilopyter.cli:main"

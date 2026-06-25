@@ -12,6 +12,7 @@ class CeiloRaw:
         beta: Range-corrected backscatter coefficient (sr-1 m-1)
         wavelength: Wavelength (nm)
         zenith_angle: Zenith angle (deg)
+        depol: Linear depolarization ratio (CL61 only, else None)
     """
 
     def __init__(
@@ -22,6 +23,7 @@ class CeiloRaw:
         wavelength: float,
         zenith_angle: npt.NDArray[np.floating] | None = None,
         serial_number: str | None = None,
+        depol: npt.NDArray[np.floating] | None = None,
     ):
         self.time = time
         self.range = range
@@ -29,6 +31,7 @@ class CeiloRaw:
         self.wavelength = wavelength
         self.zenith_angle = zenith_angle
         self.serial_number = serial_number
+        self.depol = depol
 
 
 def concatenate_raw(raw: list[CeiloRaw]) -> CeiloRaw:
@@ -46,16 +49,7 @@ def concatenate_raw(raw: list[CeiloRaw]) -> CeiloRaw:
         raise ValueError("Inconsistent wavelength")
 
     all_time = np.concatenate([r.time for r in raw])
-    n_time = len(all_time)
-
     uniq_time, time_ind = np.unique(all_time, return_index=True)
-    all_zenith_angle = (
-        None
-        if all(r.zenith_angle is None for r in raw)
-        else np.concatenate(
-            [np.broadcast_to(r.zenith_angle, len(r.time)) for r in raw]  # type: ignore[arg-type]
-        )[time_ind]
-    )
 
     all_rngs = [r.range for r in raw]
     max_rng = max(all_rngs, key=len)
@@ -63,18 +57,37 @@ def concatenate_raw(raw: list[CeiloRaw]) -> CeiloRaw:
         if not np.array_equal(rng, max_rng[: len(rng)]):
             raise ValueError("Inconsistent ranges")
 
-    all_beta = ma.masked_all((n_time, len(max_rng)))
-    i = 0
-    for r in raw:
-        all_beta[i : i + len(r.time), : len(r.range)] = r.beta
-        i += len(r.time)
-    all_beta = all_beta[time_ind]
+    # Fill in the original (possibly time-overlapping) order, then select the
+    # unique, sorted rows with `time_ind`. The buffer must be sized to the total
+    # number of profiles, not the unique count, or overlapping timestamps across
+    # files overflow the slice assignment.
+    n_total = len(all_time)
+
+    def concat_field(attr: str, *, per_gate: bool) -> npt.NDArray[np.floating] | None:
+        if all(getattr(r, attr) is None for r in raw):
+            return None
+        shape = (n_total, len(max_rng)) if per_gate else (n_total,)
+        field = ma.masked_all(shape)
+        i = 0
+        for r in raw:
+            values = getattr(r, attr)
+            if values is not None:
+                if per_gate:
+                    field[i : i + len(r.time), : len(r.range)] = values
+                else:
+                    field[i : i + len(r.time)] = values
+            i += len(r.time)
+        return field[time_ind]
+
+    all_beta = concat_field("beta", per_gate=True)
+    assert all_beta is not None  # beta is always present
 
     return CeiloRaw(
         uniq_time,
         max_rng,
         all_beta,
         wavelength,
-        all_zenith_angle,
+        concat_field("zenith_angle", per_gate=False),
         serial_number,
+        depol=concat_field("depol", per_gate=True),
     )
