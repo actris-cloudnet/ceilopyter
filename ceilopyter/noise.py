@@ -94,10 +94,12 @@ def _calc_sigma_units(
         tuple: Two element tuple containing number of steps in time and height
             to achieve wanted smoothing.
     """
-    time_step = ma.median(np.diff(time))
     alt_step = ma.median(np.diff(rng))
-    x_std = datetime.timedelta(minutes=sigma_minutes) / time_step
     y_std = sigma_meters / alt_step
+    if len(time) < 2:
+        return 0.0, y_std  # single profile: no time smoothing
+    time_step = ma.median(np.diff(time))
+    x_std = datetime.timedelta(minutes=sigma_minutes) / time_step
     return x_std, y_std
 
 
