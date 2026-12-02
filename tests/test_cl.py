@@ -1,7 +1,7 @@
 import datetime
 from pathlib import Path
 
-from ceilopyter import read_cl_file, read_cl_message
+from ceilopyter import read_cl31, read_cl_file, read_cl_message
 
 
 def test_skip_invalid():
@@ -43,3 +43,13 @@ def test_kauniainen_cl31():
     assert time[1] == datetime.datetime(2025, 2, 2, 0, 0, 18)
     assert data[0].range_resolution == 10
     assert data[0].laser_temperature == 26
+
+
+def test_single_profile_cl31(tmp_path):
+    lines = Path("tests/data/kauniainen_cl31.dat").read_bytes().splitlines(True)
+    path = tmp_path / "single.dat"
+    path.write_bytes(b"".join(lines[:7]))
+    ceilo = read_cl31(path, 1.0)
+    assert ceilo.beta_raw.shape == (1, 770)
+    assert ceilo.beta is not None
+    assert ceilo.beta.shape == (1, 770)
