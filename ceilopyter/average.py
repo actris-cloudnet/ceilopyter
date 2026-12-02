@@ -35,8 +35,9 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
     n_profiles = len(bins)
 
     def average(field: npt.NDArray | None) -> npt.NDArray | None:
-        if field is None:
-            return None
+        return None if field is None else average_field(field)
+
+    def average_field(field: npt.NDArray) -> npt.NDArray:
         values = ma.asarray(field)
         if values.ndim == 0 or values.shape[0] != n_profiles:
             return values  # not per-profile (e.g. a single zenith angle)
@@ -56,8 +57,17 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
     assert beta_raw is not None  # beta_raw is always present
     beta = average(ceilo.beta)
     zenith = None if ceilo.zenith_angle is None else average(ceilo.zenith_angle)
-    depol = None if ceilo.depol is None else average(ceilo.depol)
-    depol_raw = None if ceilo.depol_raw is None else average(ceilo.depol_raw)
+    depol = depol_raw = p_pol = x_pol = None
+    if ceilo.p_pol is not None and ceilo.x_pol is not None:
+        # Ratio of averaged channels, not average of noisy ratios
+        p_pol = average_field(ceilo.p_pol)
+        x_pol = average_field(ceilo.x_pol)
+        depol_raw = x_pol / p_pol
+        if ceilo.depol is not None:
+            is_noise = ma.getmaskarray(ceilo.depol)
+            x_screened = average_field(ma.masked_where(is_noise, ceilo.x_pol))
+            p_screened = average_field(ma.masked_where(is_noise, ceilo.p_pol))
+            depol = x_screened / p_screened
 
     raw = CeiloRaw(
         new_time,
@@ -66,7 +76,8 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
         ceilo.wavelength,
         zenith,
         ceilo.serial_number,
-        depol=depol_raw,
+        p_pol=p_pol,
+        x_pol=x_pol,
     )
     return Ceilo(
         raw,
@@ -74,6 +85,6 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
         beta_raw=beta_raw,
         beta_smooth=average(ceilo.beta_smooth),
         depol=depol,
-        depol_raw=raw.depol,
+        depol_raw=depol_raw,
         calibration_factor=ceilo.calibration_factor,
     )
