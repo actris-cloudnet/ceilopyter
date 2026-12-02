@@ -4,8 +4,7 @@ import math
 import numpy as np
 import numpy.typing as npt
 from numpy import ma
-from numpy.lib.stride_tricks import sliding_window_view
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, uniform_filter
 
 from ceilopyter import utils
 
@@ -103,6 +102,25 @@ def _calc_sigma_units(
     return x_std, y_std
 
 
+def rolling_mean_std(
+    arr: npt.NDArray[np.floating],
+    window_shape: tuple[int, int],
+) -> tuple[npt.NDArray[np.floating], npt.NDArray[np.floating]]:
+    """Calculates rolling mean and standard deviation over 2-D windows.
+
+    Args:
+        arr: Input array.
+        window_shape: Odd window size in (time, range) steps.
+
+    Returns:
+        tuple: Rolling mean and standard deviation, both with the same shape as `arr`.
+    """
+    mean = uniform_filter(arr, size=window_shape, mode="mirror")
+    mean_squared = uniform_filter(arr**2, size=window_shape, mode="mirror")
+    variance = np.maximum(mean_squared - mean**2, 0)
+    return mean, np.sqrt(variance)
+
+
 def calc_cloud_mask(
     time: npt.NDArray,
     rng: npt.NDArray[np.floating],
@@ -118,12 +136,7 @@ def calc_cloud_mask(
     x_std, y_std = _calc_sigma_units(time, rng, 1, 100)
     x_std = max(3, _ceil_odd(x_std))
     y_std = max(3, _ceil_odd(y_std))
-    beta_uncorr_pad = np.pad(
-        beta_uncorr, ((x_std // 2, x_std // 2), (y_std // 2, y_std // 2)), "reflect"
-    )
-    windows = sliding_window_view(beta_uncorr_pad, (x_std, y_std))
-    rolling_mean = np.mean(windows, (-1, -2))
-    rolling_std = np.std(windows, (-1, -2))
+    rolling_mean, rolling_std = rolling_mean_std(beta_uncorr, (x_std, y_std))
     rv = ma.divide(rolling_std, rolling_mean) ** 2
     return rv < 1
 
