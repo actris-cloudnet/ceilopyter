@@ -6,7 +6,7 @@ import numpy.typing as npt
 from numpy import ma
 
 from ..ceilo import Ceilo
-from ..ceilo_raw import concatenate_raw
+from ..ceilo_raw import CeiloRaw, concatenate_raw
 from ..common import read_msgs
 from ..noise import NOISE_FLOORS, calc_cloud_mask, remove_noise
 from ..readers.read_ct import read_ct_file
@@ -15,16 +15,18 @@ NOISE_FLOOR = NOISE_FLOORS["ct25k"]
 
 
 def read_ct25k(
-    files: str | PathLike | list[str | PathLike],
+    files: str | PathLike | list[str | PathLike] | CeiloRaw,
     calibration_factor: float | None = None,
     noise_h2: bool = True,
 ) -> Ceilo:
     if calibration_factor is None:
         calibration_factor = 1.0
         logging.warning("Using default calibration factor: %s", calibration_factor)
-
-    raw = read_msgs(files, read_ct_file, wavelength=905.0)
-    concat = concatenate_raw(raw)
+    if isinstance(files, CeiloRaw):
+        concat = files
+    else:
+        raw = read_msgs(files, read_ct_file, wavelength=905.0)
+        concat = concatenate_raw(raw)
 
     r2 = (concat.range * 1e-3) ** 2
     beta_calib = concat.beta * calibration_factor

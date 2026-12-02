@@ -3,7 +3,7 @@ from os import PathLike
 
 from numpy import ma
 
-from ceilopyter.ceilo_raw import concatenate_raw
+from ceilopyter.ceilo_raw import CeiloRaw, concatenate_raw
 
 from ..ceilo import Ceilo
 from ..common import read_msgs
@@ -14,14 +14,17 @@ NOISE_FLOOR = NOISE_FLOORS["cs135"]
 
 
 def read_cs135(
-    files: str | PathLike | list[str | PathLike],
+    files: str | PathLike | list[str | PathLike] | CeiloRaw,
     calibration_factor: float | None = None,
 ) -> Ceilo:
     if calibration_factor is None:
         calibration_factor = 1.0
         logging.warning("Using default calibration factor: %s", calibration_factor)
-    raw = read_msgs(files, read_cs_file, wavelength=905.0)
-    concat = concatenate_raw(raw)
+    if isinstance(files, CeiloRaw):
+        concat = files
+    else:
+        raw = read_msgs(files, read_cs_file, wavelength=905.0)
+        concat = concatenate_raw(raw)
 
     r2 = (concat.range * 1e-3) ** 2
     beta_raw = concat.beta * calibration_factor
