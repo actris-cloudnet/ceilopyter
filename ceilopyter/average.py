@@ -56,6 +56,8 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
     assert beta_raw is not None  # beta_raw is always present
     beta = average(ceilo.beta)
     zenith = None if ceilo.zenith_angle is None else average(ceilo.zenith_angle)
+    depol = None if ceilo.depol is None else average(ceilo.depol)
+    depol_raw = None if ceilo.depol_raw is None else average(ceilo.depol_raw)
 
     raw = CeiloRaw(
         new_time,
@@ -64,12 +66,14 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
         ceilo.wavelength,
         zenith,
         ceilo.serial_number,
-        depol=average(ceilo.depol),
+        depol=depol_raw,
     )
     return Ceilo(
         raw,
-        beta_raw=beta_raw,
-        calibration_factor=ceilo.calibration_factor,
         beta=beta,
+        beta_raw=beta_raw,
         beta_smooth=average(ceilo.beta_smooth),
+        depol=depol,
+        depol_raw=raw.depol,
+        calibration_factor=ceilo.calibration_factor,
     )
