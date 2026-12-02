@@ -11,6 +11,7 @@ from cloudnet_api_client import APIClient
 from numpy import ma
 
 from ceilopyter import (
+    average_time,
     read_chm15k,
     read_cl31,
     read_cl51,
@@ -64,6 +65,13 @@ def main():
     parser.add_argument(
         "--calibration-factor", type=float, help="instrument calibration factor"
     )
+    parser.add_argument(
+        "-a",
+        "--average",
+        type=float,
+        metavar="SECONDS",
+        help="time-average profiles into bins of SECONDS seconds",
+    )
     args = parser.parse_args()
 
     if args.files and (args.site or args.date):
@@ -116,6 +124,9 @@ def main():
         ceilo = read_ld40(file_paths2, args.calibration_factor)
     else:
         raise NotImplementedError
+
+    if args.average is not None:
+        ceilo = average_time(ceilo, args.average)
 
     vmin = 1e-7
     vmax = 1e-4
