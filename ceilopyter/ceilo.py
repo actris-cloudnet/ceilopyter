@@ -17,7 +17,10 @@ class Ceilo:
         wavelength: Wavelength (nm)
         zenith_angle: Zenith angle (deg)
         serial_number: Instrument serial number
-        depol: Linear depolarization ratio (CL61 only, else None)
+        depol: Screened linear depolarization ratio (CL61 only, else None)
+        depol_raw: Non-screened linear depolarization ratio (CL61 only, else None)
+        p_pol: Parallel-polarized backscatter (CL61 only, else None)
+        x_pol: Cross-polarized backscatter (CL61 only, else None)
     """
 
     def __init__(
@@ -41,3 +44,5 @@ class Ceilo:
         self.serial_number = raw.serial_number
         self.depol = depol
         self.depol_raw = depol_raw
+        self.p_pol = raw.p_pol
+        self.x_pol = raw.x_pol

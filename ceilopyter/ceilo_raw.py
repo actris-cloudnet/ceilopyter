@@ -12,7 +12,8 @@ class CeiloRaw:
         beta: Range-corrected backscatter coefficient (sr-1 m-1)
         wavelength: Wavelength (nm)
         zenith_angle: Zenith angle (deg)
-        depol: Linear depolarization ratio (CL61 only, else None)
+        p_pol: Parallel-polarized backscatter (CL61 only, else None)
+        x_pol: Cross-polarized backscatter (CL61 only, else None)
     """
 
     def __init__(
@@ -23,7 +24,8 @@ class CeiloRaw:
         wavelength: float,
         zenith_angle: npt.NDArray[np.floating] | None = None,
         serial_number: str | None = None,
-        depol: npt.NDArray[np.floating] | None = None,
+        p_pol: npt.NDArray[np.floating] | None = None,
+        x_pol: npt.NDArray[np.floating] | None = None,
     ):
         self.time = time
         self.range = range
@@ -31,7 +33,8 @@ class CeiloRaw:
         self.wavelength = wavelength
         self.zenith_angle = zenith_angle
         self.serial_number = serial_number
-        self.depol = depol
+        self.p_pol = p_pol
+        self.x_pol = x_pol
 
 
 def concatenate_raw(raw: list[CeiloRaw]) -> CeiloRaw:
@@ -89,5 +92,6 @@ def concatenate_raw(raw: list[CeiloRaw]) -> CeiloRaw:
         wavelength,
         concat_field("zenith_angle", per_gate=False),
         serial_number,
-        depol=concat_field("depol", per_gate=True),
+        p_pol=concat_field("p_pol", per_gate=True),
+        x_pol=concat_field("x_pol", per_gate=True),
     )
