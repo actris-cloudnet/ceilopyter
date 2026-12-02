@@ -17,7 +17,6 @@ NOISE_FLOORS: dict[str, float] = {
     "cs135": 1e-7,
     "ct25k": 6e-8,
 }
-"""Per-instrument minimum noise level for `screen_noise` (see each reader)."""
 
 
 def remove_noise(
