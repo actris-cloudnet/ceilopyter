@@ -27,6 +27,8 @@ class Ceilo:
         calibration_factor: float,
         beta: npt.NDArray[np.floating] | None = None,
         beta_smooth: npt.NDArray[np.floating] | None = None,
+        depol: npt.NDArray[np.floating] | None = None,
+        depol_raw: npt.NDArray[np.floating] | None = None,
     ):
         self.time = raw.time
         self.range = raw.range
@@ -37,4 +39,5 @@ class Ceilo:
         self.wavelength = raw.wavelength
         self.zenith_angle = raw.zenith_angle
         self.serial_number = raw.serial_number
-        self.depol = raw.depol
+        self.depol = depol
+        self.depol_raw = depol_raw

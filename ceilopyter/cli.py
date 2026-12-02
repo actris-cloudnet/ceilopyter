@@ -103,9 +103,9 @@ def main():
     if args.instrument == "ct25k":
         ceilo = read_ct25k(file_paths2, args.calibration_factor, args.noise_h2 == "on")
     elif args.instrument == "cl31":
-        ceilo = read_cl31(file_paths2, args.calibration_factor)
+        ceilo = read_cl31(file_paths2, args.calibration_factor, args.noise_h2 == "on")
     elif args.instrument == "cl51":
-        ceilo = read_cl51(file_paths2, args.calibration_factor)
+        ceilo = read_cl51(file_paths2, args.calibration_factor, args.noise_h2 == "on")
     elif args.instrument in ("chm15k", "chm15kx"):
         ceilo = read_chm15k(file_paths2, args.calibration_factor)
     elif args.instrument == "cl61d":
@@ -127,18 +127,42 @@ def main():
     range_km = ceilo.range / 1000
     plt_rng = make_edges(range_km)
 
-    fig, (ax1, ax2) = plt.subplots(2, sharex=True, sharey=True, figsize=(15, 5))
-    ax1.set_title("beta_raw")
-    ax1.set_ylabel("Range (km)")
-    ax1.pcolorfast(
+    nrows = 2 if ceilo.depol is None else 4
+    fig, axs = plt.subplots(nrows, sharex=True, sharey=True, figsize=(15, 2.5 * nrows))
+    axs[0].set_title("beta_raw")
+    axs[0].set_ylabel("Range (km)")
+    axs[0].pcolorfast(
         plt_time, plt_rng, plt_beta_raw.T, vmin=np.log10(vmin), vmax=np.log10(vmax)
     )
-    ax2.set_title("beta")
-    ax2.set_ylabel("Range (km)")
-    ax2.set_xlabel("Time index")
+    axs[1].set_title("beta")
+    axs[1].set_ylabel("Range (km)")
+    axs[-1].set_xlabel("Time index")
     if plt_beta is not None:
-        ax2.pcolorfast(
+        axs[1].pcolorfast(
             plt_time, plt_rng, plt_beta.T, vmin=np.log10(vmin), vmax=np.log10(vmax)
+        )
+    if ceilo.depol is not None:
+        depol_min = 1e-3
+        depol_max = 1
+        plt_depol = ma.log10(np.maximum(depol_min, ceilo.depol))
+        plt_depol_raw = ma.log10(np.maximum(depol_min, ceilo.depol_raw))
+        axs[2].set_title("depol_raw")
+        axs[2].set_ylabel("Range (km)")
+        axs[2].pcolorfast(
+            plt_time,
+            plt_rng,
+            plt_depol_raw.T,
+            vmin=np.log10(depol_min),
+            vmax=np.log10(depol_max),
+        )
+        axs[3].set_title("depol")
+        axs[3].set_ylabel("Range (km)")
+        axs[3].pcolorfast(
+            plt_time,
+            plt_rng,
+            plt_depol.T,
+            vmin=np.log10(depol_min),
+            vmax=np.log10(depol_max),
         )
     plt.tight_layout()
 
@@ -147,12 +171,17 @@ def main():
             return
         i = round(event.xdata)
 
-        fig2, axs = plt.subplots(1, 2, sharey=True)
+        ncols = 2 if ceilo.depol_raw is None else 3
+        fig2, axs = plt.subplots(1, ncols, sharey=True)
         axs[0].set_title(f"beta_raw i={i}")
         axs[0].plot(ceilo.beta_raw[i], range_km)
         axs[0].set_ylabel("Range (km)")
         axs[1].set_title(f"beta_uncorr i={i}")
         axs[1].plot(ceilo.beta_raw[i] / range_km**2, range_km)
+        if ceilo.depol_raw is not None:
+            axs[2].set_title(f"depol_raw i={i}")
+            axs[2].plot(ceilo.depol_raw[i], range_km)
+        plt.tight_layout()
         plt.show()
 
     fig.canvas.mpl_connect("button_press_event", onclick)
