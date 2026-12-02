@@ -25,7 +25,7 @@ def remove_noise(
     rng: npt.NDArray[np.floating],
     beta_uncorr: npt.NDArray[np.floating],
     noise_floor: float,
-    cloud_mask: npt.NDArray[np.bool],
+    cloud_mask: npt.NDArray[np.bool] | None = None,
     snr_limit: float = 5,
     filter_above_negative: bool = False,
 ) -> tuple[npt.NDArray[np.bool_], npt.NDArray[np.floating]]:
@@ -43,7 +43,11 @@ def remove_noise(
 
     fraction = 0.1
     n_top_gates = round(n_range * fraction)
-    beta_top = ma.masked_where(cloud_mask, smooth_uncorr)
+    beta_top = (
+        ma.masked_where(cloud_mask, smooth_uncorr)
+        if cloud_mask is not None
+        else smooth_uncorr
+    )
     beta_top = beta_top[:, n_range - n_zeros - n_top_gates : n_range - n_zeros]
     noise = ma.std(beta_top, axis=1)
     noise = utils.interpolate_masked(noise)

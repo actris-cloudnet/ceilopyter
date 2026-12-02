@@ -8,8 +8,10 @@ from numpy import ma
 from ..ceilo import Ceilo
 from ..ceilo_raw import concatenate_raw
 from ..common import read_msgs
-from ..noise import calc_cloud_mask, remove_noise
+from ..noise import NOISE_FLOORS, calc_cloud_mask, remove_noise
 from ..readers.read_ct import read_ct_file
+
+NOISE_FLOOR = NOISE_FLOORS["ct25k"]
 
 
 def read_ct25k(
@@ -30,7 +32,11 @@ def read_ct25k(
 
     cloud_mask = calc_cloud_mask(concat.time, concat.range, beta_uncorr)
     is_noise, beta_smooth = remove_noise(
-        concat.time, concat.range, beta_uncorr, noise_floor=6e-8, cloud_mask=cloud_mask
+        concat.time,
+        concat.range,
+        beta_uncorr,
+        noise_floor=NOISE_FLOOR,
+        cloud_mask=cloud_mask,
     )
     beta_raw = beta_uncorr * r2
     beta = ma.masked_where(is_noise, beta_raw)

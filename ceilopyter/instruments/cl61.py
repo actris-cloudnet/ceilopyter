@@ -4,10 +4,11 @@ from os import PathLike
 
 import netCDF4
 from cftime import num2pydate
+from numpy import ma
 
 from ..ceilo import Ceilo
 from ..ceilo_raw import CeiloRaw, concatenate_raw
-from ..noise import NOISE_FLOORS, screen_noise
+from ..noise import NOISE_FLOORS, remove_noise
 
 NOISE_FLOOR = NOISE_FLOORS["cl61"]
 
@@ -25,10 +26,26 @@ def read_cl61(
     else:
         raw = [_read_file(files)]
     concat = concatenate_raw(raw)
+    assert concat.depol is not None
+
+    r2 = (concat.range * 1e-3) ** 2
     beta_raw = concat.beta * calibration_factor
-    beta = screen_noise(beta_raw, concat.range, noise_floor=NOISE_FLOOR)
+    beta_uncorr = beta_raw / r2
+    is_noise, beta_smooth = remove_noise(
+        concat.time, concat.range, beta_uncorr, noise_floor=NOISE_FLOOR
+    )
+    beta = ma.masked_where(is_noise, beta_raw)
+    beta_smooth = ma.masked_where(is_noise, beta_smooth)
+    depol = ma.masked_where(is_noise, concat.depol)
+
     return Ceilo(
-        concat, beta_raw=beta_raw, beta=beta, calibration_factor=calibration_factor
+        concat,
+        beta_raw=beta_raw,
+        beta=beta,
+        beta_smooth=beta_smooth,
+        depol_raw=concat.depol,
+        depol=depol,
+        calibration_factor=calibration_factor,
     )
 
 
@@ -37,6 +54,6 @@ def _read_file(file: str | PathLike) -> CeiloRaw:
         time = num2pydate(nc["time"][:], nc["time"].units)
         range = nc["range"][:]
         beta = nc["beta_att"][:]
-        zenith_angle = nc["tilt_angle"][:]
+        zenith_angle = nc["tilt_angle"][:] if "tilt_angle" in nc.variables else None
         depol = nc["x_pol"][:] / nc["p_pol"][:]
         return CeiloRaw(time, range, beta, 910.55, zenith_angle, depol=depol)
