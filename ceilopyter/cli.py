@@ -139,7 +139,7 @@ def main():
     plt_rng = make_edges(range_km)
 
     nrows = 2 if ceilo.depol is None else 4
-    fig, axs = plt.subplots(nrows, sharex=True, sharey=True, figsize=(15, 2.5 * nrows))
+    fig, axs = plt.subplots(nrows, sharex=True, sharey=True, figsize=(15, 3 * nrows))
     axs[0].set_title("beta_raw")
     axs[0].set_ylabel("Range (km)")
     axs[0].pcolorfast(
@@ -184,14 +184,37 @@ def main():
 
         ncols = 2 if ceilo.depol_raw is None else 3
         fig2, axs = plt.subplots(1, ncols, sharey=True)
+        beta_raw = ceilo.beta_raw[i]
+        is_noise = ceilo.beta[i].mask
+
+        is_signal = ~is_noise.copy()
+        is_signal[1:] |= ~is_noise[:-1]
+        is_signal[:-1] |= ~is_noise[1:]
+
         axs[0].set_title(f"beta_raw i={i}")
-        axs[0].plot(ceilo.beta_raw[i], range_km)
+        axs[0].plot(ma.masked_where(~is_signal, beta_raw), range_km)
+        axs[0].plot(ma.masked_where(~is_noise, beta_raw), range_km, c="silver")
         axs[0].set_ylabel("Range (km)")
+
+        beta_uncorr = ceilo.beta_raw[i] / range_km**2
+        low = np.min(beta_uncorr[range_km > 0.5])
+        hi = np.max(beta_uncorr[range_km > 0.5])
+        span = 0.1 * (hi - low)
         axs[1].set_title(f"beta_uncorr i={i}")
-        axs[1].plot(ceilo.beta_raw[i] / range_km**2, range_km)
+        axs[1].plot(ma.masked_where(~is_signal, beta_uncorr), range_km)
+        axs[1].plot(ma.masked_where(~is_noise, beta_uncorr), range_km, c="silver")
+        axs[1].set_xlim((low - span, hi + span))
+
         if ceilo.depol_raw is not None:
+            depol_raw = ceilo.depol_raw[i]
+            depol_noise = ceilo.depol[i].mask
+            depol_signal = ~depol_noise.copy()
+            depol_signal[1:] |= ~depol_noise[:-1]
+            depol_signal[:-1] |= ~depol_noise[1:]
             axs[2].set_title(f"depol_raw i={i}")
-            axs[2].plot(ceilo.depol_raw[i], range_km)
+            axs[2].plot(ma.masked_where(~depol_signal, depol_raw), range_km)
+            axs[2].plot(ma.masked_where(~depol_noise, depol_raw), range_km, c="silver")
+
         plt.tight_layout()
         plt.show()
 
