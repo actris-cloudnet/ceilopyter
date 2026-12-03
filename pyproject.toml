@@ -24,7 +24,7 @@ license-files = ["LICENSE"]
 
 [project.optional-dependencies]
 dev = ["pre-commit", "release-version", "scipy-stubs"]
-test = ["mypy", "pytest"]
+test = ["pytest", "ty"]
 
 [project.scripts]
 ceilopyter = "ceilopyter.cli:main"
@@ -35,10 +35,6 @@ Issues = "https://github.com/actris-cloudnet/ceilopyter/issues"
 
 [tool.hatch.version]
 path = "ceilopyter/version.py"
-
-[[tool.mypy.overrides]]
-module = ["cftime.*"]
-ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 filterwarnings = [

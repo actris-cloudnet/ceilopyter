@@ -16,7 +16,13 @@ def _ceilo(n_time=6, step_s=10):
     rng = np.arange(4) * 30.0
     beta = ma.array(np.arange(n_time * 4, dtype=float).reshape(n_time, 4))
     raw = CeiloRaw(times, rng, beta, 910.0)
-    return Ceilo(raw, beta_raw=ma.filled(beta, 0.0), beta=beta, calibration_factor=1.0)
+    return Ceilo(
+        raw,
+        beta_raw=ma.filled(beta, 0.0),
+        beta=beta,
+        beta_smooth=beta,
+        calibration_factor=1.0,
+    )
 
 
 def test_average_time_bins_and_means():
@@ -45,6 +51,8 @@ def _depol_ceilo():
     return Ceilo(
         raw,
         beta_raw=raw.beta,
+        beta=raw.beta,
+        beta_smooth=raw.beta,
         calibration_factor=1.0,
         depol=depol,
         depol_raw=depol_raw,
@@ -53,6 +61,9 @@ def _depol_ceilo():
 
 def test_average_time_depol_is_ratio_of_means():
     avg = average_time(_depol_ceilo(), 30)
+    assert avg.x_pol is not None
+    assert avg.p_pol is not None
+    assert avg.depol_raw is not None
     assert np.allclose(avg.p_pol[:, 0], [4.0, 2.0])
     assert np.allclose(avg.x_pol[:, 0], [1.6 / 3, 0.4])
     assert np.allclose(avg.depol_raw[:, 0], [1.6 / 12, 0.2])
@@ -60,11 +71,13 @@ def test_average_time_depol_is_ratio_of_means():
 
 def test_average_time_depol_ignores_screened_profiles():
     avg = average_time(_depol_ceilo(), 30)
+    assert avg.depol is not None
     assert np.allclose(avg.depol[:, 0], [0.8 / 4, 0.2])
 
 
 def test_average_time_depol_masked_when_all_screened():
     c = _depol_ceilo()
+    assert c.depol is not None
     c.depol[:3] = ma.masked
     avg = average_time(c, 30)
     assert ma.getmaskarray(avg.depol)[0].all()

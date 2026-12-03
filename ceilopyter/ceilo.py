@@ -28,8 +28,8 @@ class Ceilo:
         raw: CeiloRaw,
         beta_raw: npt.NDArray[np.floating],
         calibration_factor: float,
-        beta: npt.NDArray[np.floating] | None = None,
-        beta_smooth: npt.NDArray[np.floating] | None = None,
+        beta: npt.NDArray[np.floating],
+        beta_smooth: npt.NDArray[np.floating],
         depol: npt.NDArray[np.floating] | None = None,
         depol_raw: npt.NDArray[np.floating] | None = None,
     ):

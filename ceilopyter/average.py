@@ -34,10 +34,7 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
 
     n_profiles = len(bins)
 
-    def average(field: npt.NDArray | None) -> npt.NDArray | None:
-        return None if field is None else average_field(field)
-
-    def average_field(field: npt.NDArray) -> npt.NDArray:
+    def average(field: npt.NDArray) -> npt.NDArray:
         values = ma.asarray(field)
         if values.ndim == 0 or values.shape[0] != n_profiles:
             return values  # not per-profile (e.g. a single zenith angle)
@@ -54,19 +51,17 @@ def average_time(ceilo: Ceilo, resolution: float) -> Ceilo:
     )
 
     beta_raw = average(ceilo.beta_raw)
-    assert beta_raw is not None  # beta_raw is always present
     beta = average(ceilo.beta)
     zenith = None if ceilo.zenith_angle is None else average(ceilo.zenith_angle)
     depol = depol_raw = p_pol = x_pol = None
     if ceilo.p_pol is not None and ceilo.x_pol is not None:
-        # Ratio of averaged channels, not average of noisy ratios
-        p_pol = average_field(ceilo.p_pol)
-        x_pol = average_field(ceilo.x_pol)
+        p_pol = average(ceilo.p_pol)
+        x_pol = average(ceilo.x_pol)
         depol_raw = x_pol / p_pol
         if ceilo.depol is not None:
             is_noise = ma.getmaskarray(ceilo.depol)
-            x_screened = average_field(ma.masked_where(is_noise, ceilo.x_pol))
-            p_screened = average_field(ma.masked_where(is_noise, ceilo.p_pol))
+            x_screened = average(ma.masked_where(is_noise, ceilo.x_pol))
+            p_screened = average(ma.masked_where(is_noise, ceilo.p_pol))
             depol = x_screened / p_screened
 
     raw = CeiloRaw(

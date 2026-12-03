@@ -26,4 +26,4 @@ def test_interpolate_masked(array, mask, expected):
 def test_interpolate_all_masked():
     array = interpolate_masked(ma.masked_all(5))
     assert len(array) == 5
-    assert np.all(array.mask)
+    assert np.all(ma.getmaskarray(array))

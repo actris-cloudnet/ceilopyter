@@ -75,7 +75,7 @@ def read_msgs(
 
         for (res, n_gates), (grp_time, grp_msgs) in groups.items():
             time_arr = np.array(grp_time)
-            rng = np.arange(n_gates) * res + res / 2
+            rng = np.arange(n_gates, dtype=float) * res + res / 2
             beta = np.array([msg.beta for msg in grp_msgs])
             tilt_angle = np.array([msg.tilt_angle for msg in grp_msgs])
             ceilo = CeiloRaw(time_arr, rng, beta, wavelength, tilt_angle)

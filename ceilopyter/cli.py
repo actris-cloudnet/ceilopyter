@@ -178,7 +178,7 @@ def main():
     plt.tight_layout()
 
     def onclick(event):
-        if fig.canvas.manager.toolbar.mode:
+        if fig.canvas.manager.toolbar.mode:  # type: ignore
             return
         i = round(event.xdata)
 
@@ -205,7 +205,7 @@ def main():
         axs[1].plot(ma.masked_where(~is_noise, beta_uncorr), range_km, c="silver")
         axs[1].set_xlim((low - span, hi + span))
 
-        if ceilo.depol_raw is not None:
+        if ceilo.depol is not None and ceilo.depol_raw is not None:
             depol_raw = ceilo.depol_raw[i]
             depol_noise = ceilo.depol[i].mask
             depol_signal = ~depol_noise.copy()
