@@ -22,7 +22,7 @@ jobs:
           pip install --upgrade pip
           pip install .[dev,test]
       - name: Run pre-commit checks
-        if: startsWith(matrix.os, 'ubuntu-')
+        if: startsWith(matrix.os, 'ubuntu-') && matrix.python-version == '3.15'
         run: |
           pre-commit run --all-files --show-diff-on-failure
       - name: Run tests
